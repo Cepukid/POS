@@ -83,4 +83,10 @@ export const tenantsAPI = {
   delete: (id: string) => api.delete(`/tenants/${id}`),
 }
 
+// Plans API
+export const plansAPI = {
+  getAll: () => api.get('/plans'),
+  getById: (id: string) => api.get(`/plans/${id}`),
+}
+
 export default api

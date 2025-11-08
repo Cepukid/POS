@@ -6,6 +6,7 @@ import { prettyJSON } from 'hono/pretty-json'
 
 import authRoutes from './routes/auth'
 import tenantsRoutes from './routes/tenants'
+import plansRoutes from './routes/plans'
 
 const app = new Hono()
 
@@ -29,6 +30,7 @@ app.get('/health', (c) => {
 // API Routes
 app.route('/api/auth', authRoutes)
 app.route('/api/tenants', tenantsRoutes)
+app.route('/api/plans', plansRoutes)
 
 // 404 handler
 app.notFound((c) => {

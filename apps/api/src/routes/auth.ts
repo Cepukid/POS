@@ -53,16 +53,24 @@ auth.post('/register', zValidator('json', registerSchema), async (c) => {
       return c.json({ error: 'Tenant slug already taken' }, 400)
     }
 
-    // Get default plan if not provided
+    // Get plan by name if planId is a name, otherwise by ID
     let selectedPlan = null
     if (planId) {
-      selectedPlan = await db.plan.findUnique({ where: { id: planId } })
-    } else {
+      // First try to find by name (for frontend compatibility)
+      selectedPlan = await db.plan.findUnique({ where: { name: planId } })
+      // If not found, try by ID
+      if (!selectedPlan) {
+        selectedPlan = await db.plan.findUnique({ where: { id: planId } })
+      }
+    }
+    
+    // If still no plan, use default Starter plan
+    if (!selectedPlan) {
       selectedPlan = await db.plan.findUnique({ where: { name: 'Starter' } })
     }
 
     if (!selectedPlan) {
-      return c.json({ error: 'Invalid plan' }, 400)
+      return c.json({ error: 'Plan not found' }, 400)
     }
 
     // Hash password

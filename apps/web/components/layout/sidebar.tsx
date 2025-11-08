@@ -1,0 +1,142 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { 
+  Store, 
+  BarChart3, 
+  Users, 
+  Package, 
+  Settings, 
+  LogOut,
+  ChevronDown,
+  Home
+} from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { getUser, logout } from '@/lib/auth'
+
+interface SidebarProps {
+  tenant?: {
+    id: string
+    name: string
+    slug: string
+  }
+}
+
+const navigation = [
+  { name: 'Dashboard', href: '', icon: Home },
+  { name: 'Penjualan', href: '/sales', icon: BarChart3 },
+  { name: 'Produk', href: '/products', icon: Package },
+  { name: 'Staff', href: '/staff', icon: Users },
+  { name: 'Pengaturan', href: '/settings', icon: Settings },
+]
+
+export default function Sidebar({ tenant }: SidebarProps) {
+  const pathname = usePathname()
+  const user = getUser()
+
+  const handleLogout = () => {
+    logout()
+  }
+
+  const getHref = (item: typeof navigation[0]) => {
+    if (!tenant) return item.href
+    return `/dashboard/${tenant.slug}${item.href}`
+  }
+
+  const isActive = (item: typeof navigation[0]) => {
+    const href = getHref(item)
+    if (href === `/dashboard/${tenant?.slug}`) {
+      return pathname === href
+    }
+    return pathname.startsWith(href)
+  }
+
+  return (
+    <div className="w-64 bg-white border-r border-gray-200 flex flex-col h-full">
+      {/* Logo */}
+      <div className="p-6 border-b border-gray-200">
+        <Link href="/" className="flex items-center space-x-2">
+          <Store className="h-8 w-8 text-blue-600" />
+          <span className="text-xl font-bold text-gray-900">POS SIP</span>
+        </Link>
+      </div>
+
+      {/* Tenant Info */}
+      {tenant && (
+        <div className="p-4">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <Store className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    {tenant.name}
+                  </p>
+                  <p className="text-xs text-gray-500 truncate">
+                    {tenant.slug}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <nav className="flex-1 px-4 py-2 space-y-1">
+        {navigation.map((item) => (
+          <Link
+            key={item.name}
+            href={getHref(item)}
+            className={`group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              isActive(item)
+                ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+            }`}
+          >
+            <item.icon
+              className={`mr-3 h-5 w-5 ${
+                isActive(item) ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-500'
+              }`}
+            />
+            {item.name}
+          </Link>
+        ))}
+      </nav>
+
+      {/* User Info & Logout */}
+      <div className="p-4 border-t border-gray-200">
+        <div className="flex items-center space-x-3 mb-3">
+          <div className="h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+            <span className="text-xs font-medium text-gray-600">
+              {user?.name?.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900 truncate">
+              {user?.name}
+            </p>
+            <p className="text-xs text-gray-500 truncate">
+              {user?.email}
+            </p>
+          </div>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={handleLogout}
+        >
+          <LogOut className="mr-2 h-4 w-4" />
+          Keluar
+        </Button>
+      </div>
+    </div>
+  )
+}
