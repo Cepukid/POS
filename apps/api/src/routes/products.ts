@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { requireAuth } from '../middleware/auth'
-import { prisma } from '../lib/database'
+import { db } from '../lib/db'
 
 const products = new Hono()
 
@@ -34,7 +34,7 @@ products.get('/:tenantId', requireAuth, async (c) => {
 
     // Get products with category info
     const [products, totalCount] = await Promise.all([
-      prisma.product.findMany({
+      db.product.findMany({
         where,
         include: {
           category: {
@@ -52,7 +52,7 @@ products.get('/:tenantId', requireAuth, async (c) => {
         skip: offset,
         take: limitNum,
       }),
-      prisma.product.count({ where }),
+      db.product.count({ where }),
     ])
 
     return c.json({
@@ -78,7 +78,7 @@ products.get('/detail/:id', requireAuth, async (c) => {
   try {
     const id = c.req.param('id')
 
-    const product = await prisma.product.findUnique({
+    const product = await db.product.findUnique({
       where: { id },
       include: {
         category: {
@@ -114,7 +114,7 @@ products.post('/', requireAuth, async (c) => {
 
     // Check if SKU already exists for this tenant
     if (sku) {
-      const existingSku = await prisma.product.findFirst({
+      const existingSku = await db.product.findFirst({
         where: {
           sku,
           tenantId,
@@ -127,7 +127,7 @@ products.post('/', requireAuth, async (c) => {
     }
 
     // Check if product name already exists for this tenant
-    const existingName = await prisma.product.findFirst({
+    const existingName = await db.product.findFirst({
       where: {
         name,
         tenantId,
@@ -138,15 +138,15 @@ products.post('/', requireAuth, async (c) => {
       return c.json({ error: 'Nama produk sudah digunakan' }, 400)
     }
 
-    const product = await prisma.product.create({
+    const product = await db.product.create({
       data: {
         name,
         description: description || null,
         sku: sku || null,
-        price: parseFloat(price) || 0,
-        cost: cost ? parseFloat(cost) : null,
-        stock: parseInt(stock) || 0,
-        minStock: parseInt(minStock) || 0,
+        price: parseFloat(price?.toString() || '0') || 0,
+        cost: cost ? parseFloat(cost.toString()) : null,
+        stock: stock !== undefined ? parseInt(stock) : 0,
+        minStock: minStock !== undefined ? parseInt(minStock) : 5,
         categoryId: categoryId || null,
         tenantId,
         image: image || null,
@@ -181,7 +181,7 @@ products.put('/:id', requireAuth, async (c) => {
     const { name, description, sku, price, cost, stock, minStock, categoryId, image } = body
 
     // Check if product exists
-    const existingProduct = await prisma.product.findUnique({
+    const existingProduct = await db.product.findUnique({
       where: { id },
     })
 
@@ -191,7 +191,7 @@ products.put('/:id', requireAuth, async (c) => {
 
     // Check if SKU already exists for this tenant (excluding current product)
     if (sku) {
-      const existingSku = await prisma.product.findFirst({
+      const existingSku = await db.product.findFirst({
         where: {
           sku,
           tenantId: existingProduct.tenantId,
@@ -206,7 +206,7 @@ products.put('/:id', requireAuth, async (c) => {
 
     // Check if product name already exists for this tenant (excluding current product)
     if (name !== existingProduct.name) {
-      const existingName = await prisma.product.findFirst({
+      const existingName = await db.product.findFirst({
         where: {
           name,
           tenantId: existingProduct.tenantId,
@@ -219,16 +219,17 @@ products.put('/:id', requireAuth, async (c) => {
       }
     }
 
-    const product = await prisma.product.update({
+    const product = await db.product.update({
       where: { id },
       data: {
         name: name || existingProduct.name,
         description: description !== undefined ? description || null : existingProduct.description,
         sku: sku !== undefined ? sku || null : existingProduct.sku,
-        price: price !== undefined ? parseFloat(price) : existingProduct.price,
-        cost: cost !== undefined ? (cost ? parseFloat(cost) : null) : existingProduct.cost,
-        stock: stock !== undefined ? parseInt(stock) : existingProduct.stock,
-        minStock: minStock !== undefined ? parseInt(minStock) : existingProduct.minStock,
+        price: price !== undefined ? parseFloat(price.toString()) : existingProduct.price,
+        cost: cost !== undefined ? (cost ? parseFloat(cost.toString()) : null) : existingProduct.cost,
+        // Don't update stock/minStock from product edit - these should only be updated via stock management
+        stock: existingProduct.stock,
+        minStock: existingProduct.minStock,
         categoryId: categoryId !== undefined ? categoryId || null : existingProduct.categoryId,
         image: image !== undefined ? image || null : existingProduct.image,
       },
@@ -260,7 +261,7 @@ products.delete('/:id', requireAuth, async (c) => {
     const id = c.req.param('id')
 
     // Check if product exists
-    const product = await prisma.product.findUnique({
+    const product = await db.product.findUnique({
       where: { id },
     })
 
@@ -269,19 +270,19 @@ products.delete('/:id', requireAuth, async (c) => {
     }
 
     // Check if product is used in any orders
-    const orderItems = await prisma.orderItem.findFirst({
+    const orderItems = await db.orderItem.findFirst({
       where: { productId: id },
     })
 
     if (orderItems) {
       // Soft delete - just mark as inactive
-      await prisma.product.update({
+      await db.product.update({
         where: { id },
         data: { isActive: false },
       })
     } else {
       // Hard delete if not used in orders
-      await prisma.product.delete({
+      await db.product.delete({
         where: { id },
       })
     }
@@ -307,7 +308,7 @@ products.patch('/:id/stock', requireAuth, async (c) => {
       return c.json({ error: 'Stok tidak valid' }, 400)
     }
 
-    const product = await prisma.product.update({
+    const product = await db.product.update({
       where: { id },
       data: { stock: parseInt(stock) },
       include: {

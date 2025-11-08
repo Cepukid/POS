@@ -11,6 +11,7 @@ import staffRoutes from './routes/staff'
 import filesRoutes from './routes/files'
 import categoriesRoutes from './routes/categories'
 import productsRoutes from './routes/products'
+import stockRoutes from './routes/stock'
 import { initializeBuckets } from './lib/storage'
 
 const app = new Hono()
@@ -40,6 +41,7 @@ app.route('/api/staff', staffRoutes)
 app.route('/api/files', filesRoutes)
 app.route('/api/categories', categoriesRoutes)
 app.route('/api/products', productsRoutes)
+app.route('/api/stock', stockRoutes)
 
 // 404 handler
 app.notFound((c) => {

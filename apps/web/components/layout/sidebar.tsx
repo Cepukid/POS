@@ -15,7 +15,8 @@ import {
   Building,
   User,
   Plus,
-  FolderOpen
+  FolderOpen,
+  TrendingUp
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ const tenantNavigation = [
   { name: 'Penjualan', href: '/sales', icon: BarChart3 },
   { name: 'Kategori', href: '/categories', icon: FolderOpen },
   { name: 'Produk', href: '/products', icon: Package },
+  { name: 'Kelola Stok', href: '/stock', icon: TrendingUp },
   { name: 'Staff', href: '/staff', icon: Users },
   { name: 'Pengaturan Toko', href: '/settings', icon: Settings },
 ]

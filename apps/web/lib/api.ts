@@ -150,4 +150,104 @@ export const filesAPI = {
     api.delete(`/files/${bucketType}/${fileId}`),
 }
 
+// Products API
+export const productsAPI = {
+  getByTenant: (tenantId: string, params?: {
+    categoryId?: string
+    search?: string
+    page?: number
+    limit?: number
+  }) => {
+    const searchParams = new URLSearchParams()
+    if (params?.categoryId) searchParams.append('categoryId', params.categoryId)
+    if (params?.search) searchParams.append('search', params.search)
+    if (params?.page) searchParams.append('page', params.page.toString())
+    if (params?.limit) searchParams.append('limit', params.limit.toString())
+    
+    const query = searchParams.toString()
+    return api.get(`/products/${tenantId}${query ? `?${query}` : ''}`)
+  },
+  
+  getById: (id: string) => api.get(`/products/detail/${id}`),
+  
+  create: (data: {
+    name: string
+    description?: string
+    sku?: string
+    price: number
+    cost?: number
+    stock?: number
+    minStock?: number
+    categoryId?: string
+    tenantId: string
+    image?: string
+  }) => api.post('/products', data),
+  
+  update: (id: string, data: {
+    name?: string
+    description?: string
+    sku?: string
+    price?: number
+    cost?: number
+    stock?: number
+    minStock?: number
+    categoryId?: string
+    image?: string
+  }) => api.put(`/products/${id}`, data),
+  
+  delete: (id: string) => api.delete(`/products/${id}`),
+  
+  updateStock: (id: string, stock: number) => 
+    api.patch(`/products/${id}/stock`, { stock }),
+}
+
+// Stock API
+export const stockAPI = {
+  getMovements: (productId: string, params?: {
+    page?: number
+    limit?: number
+  }) => {
+    const searchParams = new URLSearchParams()
+    if (params?.page) searchParams.append('page', params.page.toString())
+    if (params?.limit) searchParams.append('limit', params.limit.toString())
+    
+    const query = searchParams.toString()
+    return api.get(`/stock/movements/${productId}${query ? `?${query}` : ''}`)
+  },
+  
+  getTenantMovements: (tenantId: string, params?: {
+    page?: number
+    limit?: number
+    type?: string
+    productId?: string
+  }) => {
+    const searchParams = new URLSearchParams()
+    if (params?.page) searchParams.append('page', params.page.toString())
+    if (params?.limit) searchParams.append('limit', params.limit.toString())
+    if (params?.type) searchParams.append('type', params.type)
+    if (params?.productId) searchParams.append('productId', params.productId)
+    
+    const query = searchParams.toString()
+    return api.get(`/stock/movements/tenant/${tenantId}${query ? `?${query}` : ''}`)
+  },
+  
+  adjustStock: (data: {
+    productId: string
+    quantity: number
+    reason?: string
+    type?: 'ADJUSTMENT' | 'SET'
+  }) => api.post('/stock/adjust', data),
+  
+  bulkAdjustStock: (data: {
+    adjustments: Array<{
+      productId: string
+      quantity: number
+      type?: 'ADJUSTMENT' | 'SET'
+    }>
+    reason?: string
+  }) => api.post('/stock/bulk-adjust', data),
+  
+  getLowStock: (tenantId: string) => api.get(`/stock/low-stock/${tenantId}`),
+}
+
 export default api

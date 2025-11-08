@@ -83,12 +83,13 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  staff      Staff[]
-  categories Category[]
-  products   Product[]
-  orders     Order[]
-  shifts     Shift[]
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  staff          Staff[]
+  categories     Category[]
+  products       Product[]
+  orders         Order[]
+  shifts         Shift[]
+  stockMovements StockMovement[]
 
   @@map("tenants")
 }
@@ -186,12 +187,30 @@ model Product {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  category   Category?   @relation(fields: [categoryId], references: [id])
-  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  orderItems OrderItem[]
+  category       Category?       @relation(fields: [categoryId], references: [id])
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
+  stockMovements StockMovement[]
 
   @@unique([sku, tenantId])
   @@map("products")
+}
+
+model StockMovement {
+  id          String   @id @default(cuid())
+  productId   String
+  type        String   // 'IN', 'OUT', 'ADJUSTMENT'
+  quantity    Int
+  reason      String?  // Reason for stock movement
+  reference   String?  // Order ID, adjustment ID, etc
+  tenantId    String
+  staffId     String?  // Who made the change
+  createdAt   DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("stock_movements")
 }
 
 model Order {
