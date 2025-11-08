@@ -1,15 +1,52 @@
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { logger } from 'hono/logger'
+import { prettyJSON } from 'hono/pretty-json'
+
+import authRoutes from './routes/auth'
+import tenantsRoutes from './routes/tenants'
 
 const app = new Hono()
 
-app.get('/', (c) => {
-  return c.json({ message: 'Hello POS SIP API!' })
+// Middleware
+app.use('*', logger())
+app.use('*', prettyJSON())
+app.use('*', cors({
+  origin: ['http://localhost:3000', 'http://localhost:3001'],
+  credentials: true
+}))
+
+// Health check
+app.get('/health', (c) => {
+  return c.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    service: 'pos-sip-api'
+  })
 })
 
-const port = 3001
+// API Routes
+app.route('/api/auth', authRoutes)
+app.route('/api/tenants', tenantsRoutes)
 
-console.log(`Server is running on port ${port}`)
+// 404 handler
+app.notFound((c) => {
+  return c.json({ error: 'Not Found', path: c.req.path }, 404)
+})
+
+// Error handler
+app.onError((err, c) => {
+  console.error('API Error:', err)
+  return c.json({ 
+    error: 'Internal Server Error',
+    message: err.message 
+  }, 500)
+})
+
+const port = parseInt(process.env.PORT || '3001')
+
+console.log(`🚀 POS SIP API running on port ${port}`)
 
 serve({
   fetch: app.fetch,

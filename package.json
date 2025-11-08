@@ -2,15 +2,18 @@
   "name": "pos-sip",
   "private": true,
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/*"
   ],
   "scripts": {
     "dev": "turbo run dev",
     "dev:db": "docker-compose up postgres redis -d",
     "build": "turbo run build",
     "docker:up": "docker-compose up -d",
-    "docker:down": "docker-compose down"
+    "docker:down": "docker-compose down",
+    "db:generate": "cd apps/api && prisma generate",
+    "db:push": "cd apps/api && prisma db push",
+    "db:seed": "cd apps/api && bun run prisma/seed.ts",
+    "db:studio": "cd apps/api && prisma studio"
   },
   "devDependencies": {
     "turbo": "^1.10.16"
