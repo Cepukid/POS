@@ -14,7 +14,8 @@ import {
   CreditCard,
   Building,
   User,
-  Plus
+  Plus,
+  FolderOpen
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -32,6 +33,7 @@ interface SidebarProps {
 const tenantNavigation = [
   { name: 'Dashboard', href: '', icon: Home },
   { name: 'Penjualan', href: '/sales', icon: BarChart3 },
+  { name: 'Kategori', href: '/categories', icon: FolderOpen },
   { name: 'Produk', href: '/products', icon: Package },
   { name: 'Staff', href: '/staff', icon: Users },
   { name: 'Pengaturan Toko', href: '/settings', icon: Settings },

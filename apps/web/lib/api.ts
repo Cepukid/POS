@@ -109,4 +109,45 @@ export const staffAPI = {
   delete: (id: string) => api.delete(`/staff/${id}`),
 }
 
+// Categories API
+export const categoriesAPI = {
+  getByTenant: (tenantId: string) => api.get(`/categories/${tenantId}`),
+  
+  create: (data: {
+    name: string
+    description?: string
+    icon?: string
+    color?: string
+    parentId?: string
+    tenantId: string
+  }) => api.post('/categories', data),
+  
+  update: (id: string, data: {
+    name?: string
+    description?: string
+    icon?: string
+    color?: string
+    parentId?: string
+    sortOrder?: number
+  }) => api.put(`/categories/${id}`, data),
+  
+  delete: (id: string) => api.delete(`/categories/${id}`),
+}
+
+// Files API
+export const filesAPI = {
+  upload: (file: File, bucketType: string) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return api.post(`/files/upload/${bucketType}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+  },
+  
+  delete: (bucketType: string, fileId: string) => 
+    api.delete(`/files/${bucketType}/${fileId}`),
+}
+
 export default api

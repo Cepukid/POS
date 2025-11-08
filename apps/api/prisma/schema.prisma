@@ -149,17 +149,24 @@ model PosSession {
 }
 
 model Category {
-  id        String   @id @default(cuid())
-  name      String
-  tenantId  String
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  icon        String?  // URL to category icon
+  color       String?  // Hex color for category
+  parentId    String?  // For nested categories
+  tenantId    String
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  products Product[]
+  tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent     Category?  @relation("CategoryParent", fields: [parentId], references: [id], onDelete: Cascade)
+  children   Category[] @relation("CategoryParent")
+  products   Product[]
 
-  @@unique([name, tenantId])
+  @@unique([name, tenantId, parentId])
   @@map("categories")
 }
 

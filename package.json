@@ -6,14 +6,14 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
-    "dev:db": "docker-compose up postgres redis -d",
+    "dev:db": "docker-compose up postgres redis minio -d",
     "build": "turbo run build",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
-    "db:generate": "cd apps/api && prisma generate",
-    "db:push": "cd apps/api && prisma db push",
-    "db:seed": "cd apps/api && bun run prisma/seed.ts",
-    "db:studio": "cd apps/api && prisma studio"
+    "db:generate": "cd apps/api && bunx prisma generate",
+    "db:push": "cd apps/api && bunx prisma db push",
+    "db:seed": "cd apps/api && bun run scripts/seed-plans.js",
+    "db:studio": "cd apps/api && bunx prisma studio"
   },
   "devDependencies": {
     "turbo": "^1.10.16"

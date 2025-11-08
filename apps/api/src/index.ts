@@ -8,6 +8,10 @@ import authRoutes from './routes/auth'
 import tenantsRoutes from './routes/tenants'
 import plansRoutes from './routes/plans'
 import staffRoutes from './routes/staff'
+import filesRoutes from './routes/files'
+import categoriesRoutes from './routes/categories'
+import productsRoutes from './routes/products'
+import { initializeBuckets } from './lib/storage'
 
 const app = new Hono()
 
@@ -33,6 +37,9 @@ app.route('/api/auth', authRoutes)
 app.route('/api/tenants', tenantsRoutes)
 app.route('/api/plans', plansRoutes)
 app.route('/api/staff', staffRoutes)
+app.route('/api/files', filesRoutes)
+app.route('/api/categories', categoriesRoutes)
+app.route('/api/products', productsRoutes)
 
 // 404 handler
 app.notFound((c) => {
@@ -49,6 +56,9 @@ app.onError((err, c) => {
 })
 
 const port = parseInt(process.env.PORT || '3001')
+
+// Initialize MinIO buckets on startup
+initializeBuckets()
 
 console.log(`🚀 POS SIP API running on port ${port}`)
 
