@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Store, Users, Package, Plus, ArrowRight } from 'lucide-react'
+import { Store, Users, Package, Plus, ArrowRight, BarChart3 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import DashboardLayout from '@/components/layout/dashboard-layout'
 
-import { tenantsAPI } from '@/lib/api'
-import { getUser } from '@/lib/auth'
+import { tenantsAPI, authAPI } from '@/lib/api'
 import { formatDate } from '@/lib/utils'
 
 interface Tenant {
@@ -20,28 +19,36 @@ interface Tenant {
   email?: string
   phone?: string
   createdAt: string
-  stats: {
-    staffCount: number
-    productCount: number
-    orderCount: number
+}
+
+interface User {
+  id: string
+  name: string
+  email: string
+  plan?: {
+    id: string
+    name: string
+    maxTenants: number | null
   }
 }
 
-interface TenantsData {
+interface TenantsResponse {
+  success: boolean
   data: Tenant[]
   limits: {
     current: number
-    maximum: number
+    maximum: number | null
     planName: string
   }
 }
 
 export default function DashboardPage() {
-  const [tenants, setTenants] = useState<TenantsData | null>(null)
+  const [tenants, setTenants] = useState<Tenant[]>([])
+  const [user, setUser] = useState<User | null>(null)
+  const [limits, setLimits] = useState<{current: number, maximum: number | null, planName: string} | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const router = useRouter()
-  const user = getUser()
 
   useEffect(() => {
     fetchTenants()
@@ -49,19 +56,22 @@ export default function DashboardPage() {
 
   const fetchTenants = async () => {
     try {
-      const response = await tenantsAPI.getAll()
-      if (response.data.success) {
-        const tenantsData = response.data.data
-        setTenants(tenantsData)
-        
-        // If user has only one tenant, redirect directly
-        if (tenantsData.data.length === 1) {
-          router.push(`/dashboard/${tenantsData.data[0].slug}`)
-          return
-        }
+      const [tenantsResponse, userResponse] = await Promise.all([
+        tenantsAPI.getAll(),
+        authAPI.me()
+      ])
+      
+      if (tenantsResponse.data.success) {
+        // API returns direct array in data field
+        setTenants(tenantsResponse.data.data || [])
+        setLimits(tenantsResponse.data.limits)
+      }
+      
+      if (userResponse.data.success) {
+        setUser(userResponse.data.data)
       }
     } catch (err: any) {
-      setError('Gagal memuat data tenant')
+setError('Gagal memuat data dashboard')
     } finally {
       setIsLoading(false)
     }
@@ -93,7 +103,10 @@ export default function DashboardPage() {
     )
   }
 
-  const canAddTenant = tenants && tenants.limits.current < tenants.limits.maximum
+  const canAddTenant = limits && (
+    limits.maximum === null || 
+    limits.current < limits.maximum
+  )
 
   return (
     <DashboardLayout>
@@ -108,129 +121,200 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Plan Info */}
-        {tenants && (
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle className="text-lg">Paket Berlangganan</CardTitle>
-              <CardDescription>
-                Anda sedang menggunakan paket <strong>{tenants.limits.planName}</strong>
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-600">
-                  <span className="font-medium">{tenants.limits.current}</span> dari{' '}
-                  <span className="font-medium">{tenants.limits.maximum}</span> toko digunakan
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-3 bg-blue-100 rounded-lg">
+                  <Store className="h-6 w-6 text-blue-600" />
                 </div>
-                <div className="flex-1 mx-4">
-                  <div className="bg-gray-200 rounded-full h-2">
-                    <div 
-                      className="bg-blue-600 h-2 rounded-full" 
-                      style={{ width: `${(tenants.limits.current / tenants.limits.maximum) * 100}%` }}
-                    ></div>
-                  </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Total Toko</p>
+                  <p className="text-2xl font-bold text-gray-900">{tenants.length}</p>
                 </div>
-                {!canAddTenant && (
-                  <Button variant="outline" size="sm">
-                    Upgrade Paket
-                  </Button>
-                )}
               </div>
             </CardContent>
           </Card>
-        )}
-
-        {/* Tenants Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Add New Tenant Card */}
-          {canAddTenant && (
-            <Card className="border-dashed border-2 border-gray-300 hover:border-gray-400 transition-colors">
-              <CardContent className="p-6 flex flex-col items-center justify-center text-center min-h-[200px]">
-                <div className="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-                  <Plus className="h-6 w-6 text-blue-600" />
+          
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-3 bg-green-100 rounded-lg">
+                  <Users className="h-6 w-6 text-green-600" />
                 </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Tambah Toko Baru</h3>
-                <p className="text-sm text-gray-600 mb-4">
-                  Buat toko baru untuk ekspansi bisnis Anda
-                </p>
-                <Link href="/dashboard/new-tenant">
-                  <Button>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Buat Toko
-                  </Button>
-                </Link>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Paket Aktif</p>
+                  <p className="text-lg font-bold text-gray-900">{user?.plan?.name || 'Tidak ada'}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-3 bg-orange-100 rounded-lg">
+                  <Package className="h-6 w-6 text-orange-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Limit Toko</p>
+                  <p className="text-lg font-bold text-gray-900">
+                    {user?.plan?.maxTenants || 'Unlimited'}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-3 bg-purple-100 rounded-lg">
+                  <BarChart3 className="h-6 w-6 text-purple-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Status</p>
+                  <p className="text-lg font-bold text-green-600">Aktif</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.push('/tenants')}>
+            <CardContent className="p-6 text-center">
+              <Store className="h-8 w-8 text-blue-600 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Kelola Toko</h3>
+              <p className="text-sm text-gray-600">Tambah, edit, atau hapus toko Anda</p>
+            </CardContent>
+          </Card>
+
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.push('/plans')}>
+            <CardContent className="p-6 text-center">
+              <Package className="h-8 w-8 text-green-600 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Upgrade Paket</h3>
+              <p className="text-sm text-gray-600">Tingkatkan fitur dan kapasitas</p>
+            </CardContent>
+          </Card>
+
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => router.push('/account')}>
+            <CardContent className="p-6 text-center">
+              <Users className="h-8 w-8 text-orange-600 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Pengaturan</h3>
+              <p className="text-sm text-gray-600">Kelola profil dan keamanan akun</p>
+            </CardContent>
+          </Card>
+
+          {canAddTenant && (
+            <Card className="cursor-pointer hover:shadow-md transition-shadow border-dashed border-2 border-gray-300" onClick={() => router.push('/tenants')}>
+              <CardContent className="p-6 text-center">
+                <Plus className="h-8 w-8 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-600 mb-2">Tambah Toko</h3>
+                <p className="text-sm text-gray-500">Buat toko baru</p>
               </CardContent>
             </Card>
           )}
-
-          {/* Existing Tenants */}
-          {tenants?.data.map((tenant) => (
-            <Card key={tenant.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
-                <div className="flex items-center space-x-3">
-                  <div className="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <Store className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg truncate">{tenant.name}</CardTitle>
-                    <CardDescription className="truncate">
-                      {tenant.slug}
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 flex items-center">
-                      <Users className="h-4 w-4 mr-1" />
-                      Staff
-                    </span>
-                    <span className="font-medium">{tenant.stats.staffCount}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 flex items-center">
-                      <Package className="h-4 w-4 mr-1" />
-                      Produk
-                    </span>
-                    <span className="font-medium">{tenant.stats.productCount}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Dibuat</span>
-                    <span className="font-medium">{formatDate(tenant.createdAt)}</span>
-                  </div>
-                </div>
-                
-                <Link href={`/dashboard/${tenant.slug}`} className="block">
-                  <Button className="w-full">
-                    Buka Dashboard
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          ))}
         </div>
 
-        {/* Empty State */}
-        {tenants?.data.length === 0 && (
-          <Card className="text-center p-8">
-            <div className="h-16 w-16 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <Store className="h-8 w-8 text-gray-400" />
+        {/* Tenants List */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Daftar Toko Anda</CardTitle>
+                <CardDescription>
+                  Klik toko untuk masuk ke dashboard toko tersebut
+                </CardDescription>
+              </div>
+              {canAddTenant && (
+                <Button onClick={() => router.push('/tenants')}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Tambah Toko
+                </Button>
+              )}
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Belum Ada Toko
-            </h3>
-            <p className="text-gray-600 mb-6">
-              Buat toko pertama Anda untuk mulai menggunakan POS SIP
-            </p>
-            <Link href="/dashboard/new-tenant">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Buat Toko Pertama
-              </Button>
-            </Link>
+          </CardHeader>
+          <CardContent>
+            {tenants.length === 0 ? (
+              <div className="text-center py-8">
+                <Store className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Belum ada toko</h3>
+                <p className="text-gray-600 mb-4">
+                  Buat toko pertama Anda untuk mulai menggunakan sistem POS
+                </p>
+                {canAddTenant && (
+                  <Button onClick={() => router.push('/tenants')}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Buat Toko Pertama
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tenants.map((tenant) => (
+                  <Card 
+                    key={tenant.id}
+                    className="cursor-pointer hover:shadow-md transition-all hover:scale-105"
+                    onClick={() => router.push(`/dashboard/${tenant.slug}`)}
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-center space-x-3">
+                          <div className="h-10 w-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <Store className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900">{tenant.name}</h3>
+                            <p className="text-sm text-gray-600">/{tenant.slug}</p>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-5 w-5 text-gray-400" />
+                      </div>
+                      
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Dibuat:</span>
+                          <span className="font-medium">{formatDate(tenant.createdAt)}</span>
+                        </div>
+                        {tenant.email && (
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Email:</span>
+                            <span className="font-medium">{tenant.email}</span>
+                          </div>
+                        )}
+                        {tenant.phone && (
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Phone:</span>
+                            <span className="font-medium">{tenant.phone}</span>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Plan Limit Warning */}
+        {!canAddTenant && user?.plan && user.plan.maxTenants && (
+          <Card className="mt-6 border-orange-200 bg-orange-50">
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-2 text-orange-600">
+                <Package className="h-4 w-4" />
+                <span className="text-sm">
+                  Anda telah mencapai batas maksimum {user.plan.maxTenants} toko untuk paket {user.plan.name}.{' '}
+                  <Button variant="link" className="p-0 h-auto text-orange-600 underline" onClick={() => router.push('/plans')}>
+                    Upgrade paket
+                  </Button>{' '}
+                  untuk menambah lebih banyak toko.
+                </span>
+              </div>
+            </CardContent>
           </Card>
         )}
       </div>

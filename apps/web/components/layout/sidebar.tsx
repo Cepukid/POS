@@ -10,7 +10,11 @@ import {
   Settings, 
   LogOut,
   ChevronDown,
-  Home
+  Home,
+  CreditCard,
+  Building,
+  User,
+  Plus
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -25,12 +29,19 @@ interface SidebarProps {
   }
 }
 
-const navigation = [
+const tenantNavigation = [
   { name: 'Dashboard', href: '', icon: Home },
   { name: 'Penjualan', href: '/sales', icon: BarChart3 },
   { name: 'Produk', href: '/products', icon: Package },
   { name: 'Staff', href: '/staff', icon: Users },
-  { name: 'Pengaturan', href: '/settings', icon: Settings },
+  { name: 'Pengaturan Toko', href: '/settings', icon: Settings },
+]
+
+const globalNavigation = [
+  { name: 'Dashboard', href: '/dashboard', icon: Home },
+  { name: 'Kelola Toko', href: '/tenants', icon: Building },
+  { name: 'Paket Langganan', href: '/plans', icon: CreditCard },
+  { name: 'Pengaturan Akun', href: '/account', icon: User },
 ]
 
 export default function Sidebar({ tenant }: SidebarProps) {
@@ -41,17 +52,24 @@ export default function Sidebar({ tenant }: SidebarProps) {
     logout()
   }
 
-  const getHref = (item: typeof navigation[0]) => {
+  const getTenantHref = (item: typeof tenantNavigation[0]) => {
     if (!tenant) return item.href
     return `/dashboard/${tenant.slug}${item.href}`
   }
 
-  const isActive = (item: typeof navigation[0]) => {
-    const href = getHref(item)
+  const isTenantActive = (item: typeof tenantNavigation[0]) => {
+    const href = getTenantHref(item)
     if (href === `/dashboard/${tenant?.slug}`) {
       return pathname === href
     }
     return pathname.startsWith(href)
+  }
+
+  const isGlobalActive = (item: typeof globalNavigation[0]) => {
+    if (item.href === '/dashboard') {
+      return pathname === '/dashboard' || pathname === '/'
+    }
+    return pathname.startsWith(item.href)
   }
 
   return (
@@ -89,19 +107,55 @@ export default function Sidebar({ tenant }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 px-4 py-2 space-y-1">
-        {navigation.map((item) => (
+        {/* Tenant Navigation - Only show when inside a tenant */}
+        {tenant && (
+          <>
+            <div className="px-3 py-2">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Kelola Toko</p>
+            </div>
+            {tenantNavigation.map((item) => (
+              <Link
+                key={item.name}
+                href={getTenantHref(item)}
+                className={`group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  isTenantActive(item)
+                    ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                }`}
+              >
+                <item.icon
+                  className={`mr-3 h-5 w-5 ${
+                    isTenantActive(item) ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-500'
+                  }`}
+                />
+                {item.name}
+              </Link>
+            ))}
+            <div className="my-4 border-t border-gray-200"></div>
+          </>
+        )}
+
+        {/* Global Navigation - Always visible */}
+        <div className="px-3 py-2">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+            {tenant ? 'Menu Global' : 'Menu Utama'}
+          </p>
+        </div>
+        
+        {/* Global navigation items */}
+        {globalNavigation.map((item) => (
           <Link
             key={item.name}
-            href={getHref(item)}
+            href={item.href}
             className={`group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-              isActive(item)
+              isGlobalActive(item)
                 ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-700'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
             }`}
           >
             <item.icon
               className={`mr-3 h-5 w-5 ${
-                isActive(item) ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-500'
+                isGlobalActive(item) ? 'text-blue-700' : 'text-gray-400 group-hover:text-gray-500'
               }`}
             />
             {item.name}

@@ -302,14 +302,15 @@ auth.get('/me', requireAuth, async (c) => {
     return c.json({
       success: true,
       data: {
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          plan: user.plan,
-          subscriptionStatus: user.subscriptionStatus,
-          tenants: user.tenants,
-        },
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        planId: user.planId,
+        plan: user.plan,
+        subscriptionStatus: user.subscriptionStatus,
+        subscriptionEndsAt: user.subscriptionEndsAt,
+        trialEndsAt: user.trialEndsAt,
+        tenants: user.tenants,
       },
     })
   } else {
