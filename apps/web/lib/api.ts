@@ -89,4 +89,24 @@ export const plansAPI = {
   getById: (id: string) => api.get(`/plans/${id}`),
 }
 
+// Staff API
+export const staffAPI = {
+  getByTenant: (tenantId: string) => api.get(`/staff/${tenantId}`),
+  
+  create: (data: {
+    name: string
+    pin: string
+    role?: 'CASHIER' | 'MANAGER'
+    tenantId: string
+  }) => api.post('/staff', data),
+  
+  update: (id: string, data: {
+    name?: string
+    pin?: string
+    role?: 'CASHIER' | 'MANAGER'
+  }) => api.put(`/staff/${id}`, data),
+  
+  delete: (id: string) => api.delete(`/staff/${id}`),
+}
+
 export default api
