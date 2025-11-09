@@ -1,11 +1,15 @@
 import { Hono } from 'hono'
 import { requireAuth } from '../middleware/auth'
 import { db } from '../lib/db'
+import { subscriptionMiddleware, requireActiveSubscription, checkPlanLimit, PlanFeature, requireFeature } from '../middleware/subscription'
 
 const products = new Hono()
 
+// Apply middleware to all routes
+products.use('*', requireAuth, subscriptionMiddleware())
+
 // Get products by tenant
-products.get('/:tenantId', requireAuth, async (c) => {
+products.get('/:tenantId', requireActiveSubscription(true), async (c) => {
   try {
     const tenantId = c.req.param('tenantId')
     const { categoryId, search, page = '1', limit = '50' } = c.req.query()

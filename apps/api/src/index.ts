@@ -20,6 +20,7 @@ import adminPlans from './routes/admin-plans'
 import adminAnalytics from './routes/admin-analytics'
 import adminManagement from './routes/admin-management'
 import adminSystem from './routes/admin-system'
+import subscriptionRoutes from './routes/subscription'
 import healthRoutes from './routes/health'
 import { initializeBuckets } from './lib/storage'
 import { initializeRedis, closeRedisConnections } from './lib/redis'
@@ -54,6 +55,7 @@ app.route('/api/categories', categoriesRoutes)
 app.route('/api/products', productsRoutes)
 app.route('/api/stock', stockRoutes)
 app.route('/api/orders', ordersRoutes)
+app.route('/api/subscription', subscriptionRoutes)
 
 // Admin API Routes
 app.route('/api/admin/auth', adminAuthRoutes)

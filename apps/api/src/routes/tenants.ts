@@ -3,11 +3,12 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { db } from '../lib/db'
 import { requireAuth, requireOwner } from '../middleware/auth'
+import { subscriptionMiddleware, requireActiveSubscription, requireFeature, checkPlanLimit, PlanFeature } from '../middleware/subscription'
 
 const tenants = new Hono()
 
-// All tenant routes require authentication
-tenants.use('*', requireAuth, requireOwner)
+// All tenant routes require authentication and subscription check
+tenants.use('*', requireAuth, requireOwner, subscriptionMiddleware())
 
 // Create tenant schema
 const createTenantSchema = z.object({
@@ -102,26 +103,21 @@ tenants.get('/', async (c) => {
 })
 
 // Create new tenant
-tenants.post('/', zValidator('json', createTenantSchema), async (c) => {
+tenants.post('/', 
+  requireActiveSubscription(true), // Allow trial users
+  checkPlanLimit('maxTenants', async (c) => {
+    const user = c.get('user')
+    return await db.tenant.count({
+      where: { ownerId: user.id, isActive: true }
+    })
+  }),
+  zValidator('json', createTenantSchema), 
+  async (c) => {
   const user = c.get('user')
+  const subscription = c.get('subscription')
   const { name, slug, email, phone, address } = c.req.valid('json')
 
   try {
-    // Check tenant limits
-    const currentTenantCount = await db.tenant.count({
-      where: {
-        ownerId: user.id,
-        isActive: true,
-      },
-    })
-
-    if (user.plan?.maxTenants && currentTenantCount >= user.plan.maxTenants) {
-      return c.json({
-        error: 'Tenant limit exceeded',
-        message: `Your current plan allows maximum ${user.plan.maxTenants} tenants. Please upgrade your plan.`,
-      }, 402)
-    }
-
     // Check if slug is available
     const existingTenant = await db.tenant.findUnique({
       where: { slug },
