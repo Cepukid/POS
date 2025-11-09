@@ -16,7 +16,8 @@ import {
   User,
   Plus,
   FolderOpen,
-  TrendingUp
+  TrendingUp,
+  PieChart
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -33,7 +34,8 @@ interface SidebarProps {
 
 const tenantNavigation = [
   { name: 'Dashboard', href: '', icon: Home },
-  { name: 'Penjualan', href: '/sales', icon: BarChart3 },
+  { name: 'Transaksi', href: '/transactions', icon: BarChart3 },
+  { name: 'Laporan', href: '/reports', icon: PieChart },
   { name: 'Kategori', href: '/categories', icon: FolderOpen },
   { name: 'Produk', href: '/products', icon: Package },
   { name: 'Kelola Stok', href: '/stock', icon: TrendingUp },

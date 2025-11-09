@@ -24,7 +24,28 @@ const updateTenantSchema = z.object({
   email: z.string().email().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
-  settings: z.object({}).passthrough().optional(),
+  settings: z.object({
+    logo: z.string().optional(),
+    currency: z.string().optional(),
+    timezone: z.string().optional(),
+    taxEnabled: z.boolean().optional(),
+    taxRate: z.number().optional(),
+    discountEnabled: z.boolean().optional(),
+    maxDiscount: z.number().optional(),
+    paymentMethods: z.array(z.string()).optional(),
+    receiptFooter: z.string().optional(),
+    notifications: z.object({
+      lowStock: z.boolean().optional(),
+      newOrders: z.boolean().optional(),
+      dailyReport: z.boolean().optional(),
+    }).optional(),
+    pos: z.object({
+      showStockAlert: z.boolean().optional(),
+      allowNegativeStock: z.boolean().optional(),
+      autoGenerateSku: z.boolean().optional(),
+      defaultPaymentMethod: z.string().optional(),
+    }).optional(),
+  }).optional(),
 })
 
 // Get all tenants for current user
@@ -59,6 +80,7 @@ tenants.get('/', async (c) => {
         phone: tenant.phone,
         address: tenant.address,
         logo: tenant.logo,
+        settings: tenant.settings,
         isActive: tenant.isActive,
         createdAt: tenant.createdAt,
         stats: {
@@ -200,10 +222,33 @@ tenants.put('/:id', zValidator('json', updateTenantSchema), async (c) => {
       return c.json({ error: 'Tenant not found' }, 404)
     }
 
+    // Prepare update data - merge settings properly
+    const finalUpdateData: any = {
+      ...updateData,
+    }
+    
+    // If settings are provided, merge with existing settings
+    if (updateData.settings) {
+      const currentSettings = existingTenant.settings as any || {}
+      finalUpdateData.settings = {
+        ...currentSettings,
+        ...updateData.settings,
+        // Ensure nested objects are merged properly
+        notifications: {
+          ...currentSettings.notifications,
+          ...updateData.settings.notifications,
+        },
+        pos: {
+          ...currentSettings.pos,
+          ...updateData.settings.pos,
+        },
+      }
+    }
+
     // Update tenant
     const tenant = await db.tenant.update({
       where: { id: tenantId },
-      data: updateData,
+      data: finalUpdateData,
     })
 
     return c.json({

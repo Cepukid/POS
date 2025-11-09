@@ -250,4 +250,43 @@ export const stockAPI = {
   getLowStock: (tenantId: string) => api.get(`/stock/low-stock/${tenantId}`),
 }
 
+// Orders API
+export const ordersAPI = {
+  getByTenant: (tenantId: string, params?: {
+    page?: number
+    limit?: number
+    status?: string
+    startDate?: string
+    endDate?: string
+    staffId?: string
+    paymentMethod?: string
+    search?: string
+  }) => {
+    const searchParams = new URLSearchParams()
+    if (params?.page) searchParams.append('page', params.page.toString())
+    if (params?.limit) searchParams.append('limit', params.limit.toString())
+    if (params?.status) searchParams.append('status', params.status)
+    if (params?.startDate) searchParams.append('startDate', params.startDate)
+    if (params?.endDate) searchParams.append('endDate', params.endDate)
+    if (params?.staffId) searchParams.append('staffId', params.staffId)
+    if (params?.paymentMethod) searchParams.append('paymentMethod', params.paymentMethod)
+    if (params?.search) searchParams.append('search', params.search)
+    
+    const query = searchParams.toString()
+    return api.get(`/orders/${tenantId}${query ? `?${query}` : ''}`)
+  },
+  
+  getById: (id: string) => api.get(`/orders/detail/${id}`),
+  
+  updateStatus: (id: string, data: {
+    status: string
+    notes?: string
+  }) => api.patch(`/orders/${id}/status`, data),
+  
+  getStats: (tenantId: string, period?: string) => {
+    const query = period ? `?period=${period}` : ''
+    return api.get(`/orders/stats/${tenantId}${query}`)
+  },
+}
+
 export default api

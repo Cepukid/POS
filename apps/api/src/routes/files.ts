@@ -7,9 +7,19 @@ const files = new Hono()
 // Upload file endpoint
 files.post('/upload/:bucketType', requireAuth, async (c) => {
   try {
-    const bucketType = c.req.param('bucketType').toUpperCase() as keyof typeof BUCKETS
+    const bucketTypeParam = c.req.param('bucketType')
     
-    if (!BUCKETS[bucketType]) {
+    // Map frontend bucket names to backend BUCKET keys
+    const bucketMapping: Record<string, keyof typeof BUCKETS> = {
+      'product_images': 'PRODUCT_IMAGES',
+      'category_icons': 'CATEGORY_ICONS', 
+      'tenant_logos': 'TENANT_LOGOS',
+      'user_avatars': 'USER_AVATARS',
+    }
+    
+    const bucketType = bucketMapping[bucketTypeParam]
+    
+    if (!bucketType || !BUCKETS[bucketType]) {
       return c.json({ error: 'Invalid bucket type' }, 400)
     }
     
@@ -66,10 +76,20 @@ files.post('/upload/:bucketType', requireAuth, async (c) => {
 // Serve file through masked URL
 files.get('/:bucketType/:fileId', async (c) => {
   try {
-    const bucketType = c.req.param('bucketType') as keyof typeof BUCKETS
+    const bucketTypeParam = c.req.param('bucketType')
     const fileId = c.req.param('fileId')
     
-    if (!BUCKETS[bucketType]) {
+    // Map frontend bucket names to backend BUCKET keys
+    const bucketMapping: Record<string, keyof typeof BUCKETS> = {
+      'product_images': 'PRODUCT_IMAGES',
+      'category_icons': 'CATEGORY_ICONS',
+      'tenant_logos': 'TENANT_LOGOS', 
+      'user_avatars': 'USER_AVATARS',
+    }
+    
+    const bucketType = bucketMapping[bucketTypeParam]
+    
+    if (!bucketType || !BUCKETS[bucketType]) {
       return c.json({ error: 'Invalid bucket type' }, 404)
     }
     
@@ -103,10 +123,20 @@ files.get('/:bucketType/:fileId', async (c) => {
 // Delete file endpoint
 files.delete('/:bucketType/:fileId', requireAuth, async (c) => {
   try {
-    const bucketType = c.req.param('bucketType') as keyof typeof BUCKETS
+    const bucketTypeParam = c.req.param('bucketType')
     const fileId = c.req.param('fileId')
     
-    if (!BUCKETS[bucketType]) {
+    // Map frontend bucket names to backend BUCKET keys
+    const bucketMapping: Record<string, keyof typeof BUCKETS> = {
+      'product_images': 'PRODUCT_IMAGES',
+      'category_icons': 'CATEGORY_ICONS',
+      'tenant_logos': 'TENANT_LOGOS',
+      'user_avatars': 'USER_AVATARS',
+    }
+    
+    const bucketType = bucketMapping[bucketTypeParam]
+    
+    if (!bucketType || !BUCKETS[bucketType]) {
       return c.json({ error: 'Invalid bucket type' }, 404)
     }
     
