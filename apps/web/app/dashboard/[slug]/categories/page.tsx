@@ -164,9 +164,7 @@ export default function CategoriesPage() {
     
     try {
       setIsUploadingIcon(true)
-      console.log('Uploading icon:', iconFile.name, iconFile.size, iconFile.type)
       const response = await filesAPI.upload(iconFile, 'CATEGORY_ICONS')
-      console.log('Upload response:', response.data)
       if (response.data.success) {
         return response.data.data.url
       }

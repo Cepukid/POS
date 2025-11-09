@@ -25,7 +25,6 @@ export async function initializeBuckets() {
       const exists = await minioClient.bucketExists(bucketName)
       if (!exists) {
         await minioClient.makeBucket(bucketName, 'us-east-1')
-        console.log(`✓ Created bucket: ${bucketName}`)
         
         // Set bucket policy for public read access
         const policy = {
@@ -42,7 +41,6 @@ export async function initializeBuckets() {
         await minioClient.setBucketPolicy(bucketName, JSON.stringify(policy))
       }
     }
-    console.log('✓ All buckets initialized')
   } catch (error) {
     console.error('Failed to initialize buckets:', error)
   }
@@ -62,7 +60,6 @@ export async function uploadFile(
     const objectName = `${fileId}.${fileExtension}`
     
     // Upload file to MinIO
-    console.log(`Uploading to bucket: ${bucketName}, object: ${objectName}, size: ${typeof file === 'string' ? file.length : file.length}`)
     await minioClient.putObject(bucketName, objectName, file, {
       'Content-Type': getContentType(fileExtension || ''),
       'Original-Name': originalFileName,
@@ -71,7 +68,17 @@ export async function uploadFile(
     
     // Return masked URL that goes through our API
     const baseUrl = process.env.API_URL || 'http://localhost:3001'
-    const maskedUrl = `${baseUrl}/api/files/${bucketType}/${fileId}`
+    
+    // Convert bucket type back to frontend format for masked URL
+    const bucketMapping: Record<keyof typeof BUCKETS, string> = {
+      'PRODUCT_IMAGES': 'product_images',
+      'CATEGORY_ICONS': 'category_icons', 
+      'TENANT_LOGOS': 'tenant_logos',
+      'USER_AVATARS': 'user_avatars',
+    }
+    
+    const frontendBucketType = bucketMapping[bucketType]
+    const maskedUrl = `${baseUrl}/api/files/${frontendBucketType}/${fileId}`
     
     return {
       fileId,
