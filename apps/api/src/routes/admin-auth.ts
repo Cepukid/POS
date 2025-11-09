@@ -4,6 +4,7 @@ import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { db } from '../lib/db'
+import { createSession, destroySession, sessionMiddleware, requireSession, trackSessionActivity } from '../middleware/session'
 
 const adminAuth = new Hono()
 
@@ -45,7 +46,21 @@ adminAuth.post('/login', zValidator('json', adminLoginSchema), async (c) => {
       return c.json({ error: 'Invalid credentials' }, 401)
     }
 
-    // Update login tracking
+    // Create Redis session
+    const { sessionId, token } = await createSession(
+      {
+        adminId: admin.id,
+        email: admin.email,
+        permissions: admin.permissions as string[],
+      },
+      'admin',
+      {
+        userAgent: c.req.header('User-Agent'),
+        ipAddress: c.req.header('X-Forwarded-For') || c.req.header('X-Real-IP') || 'unknown',
+      }
+    )
+
+    // Update login tracking in database
     await db.admin.update({
       where: { id: admin.id },
       data: {
@@ -56,17 +71,11 @@ adminAuth.post('/login', zValidator('json', adminLoginSchema), async (c) => {
       },
     })
 
-    // Generate JWT token with admin scope
-    const token = jwt.sign(
-      {
-        adminId: admin.id,
-        email: admin.email,
-        type: 'admin',
-        permissions: admin.permissions,
-      },
-      process.env.JWT_SECRET || 'admin-secret',
-      { expiresIn: '8h' } // Shorter session for security
-    )
+    // Track login activity
+    await trackSessionActivity(sessionId, {
+      action: 'admin_login',
+      metadata: { loginCount: admin.loginCount + 1 }
+    }, 'admin')
 
     return c.json({
       success: true,
@@ -77,38 +86,28 @@ adminAuth.post('/login', zValidator('json', adminLoginSchema), async (c) => {
           name: admin.name,
           department: admin.department,
           permissions: admin.permissions,
-          lastLogin: admin.lastLogin,
-          loginCount: admin.loginCount,
+          lastLogin: new Date(),
+          loginCount: admin.loginCount + 1,
         },
         token,
+        sessionId,
       },
       message: 'Admin login successful',
     })
   } catch (error) {
-    console.error('Admin login error:', error)
     return c.json({ error: 'Login failed' }, 500)
   }
 })
 
-// Get current admin info (for session validation)
-adminAuth.get('/me', async (c) => {
+// Get current admin info (for session validation) 
+adminAuth.get('/me', sessionMiddleware('admin'), requireSession('admin'), async (c) => {
   try {
-    const authHeader = c.req.header('Authorization')
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return c.json({ error: 'No token provided' }, 401)
-    }
-
-    const token = authHeader.substring(7)
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'admin-secret') as any
-
-    if (decoded.type !== 'admin') {
-      return c.json({ error: 'Invalid admin token' }, 401)
-    }
-
-    // Get fresh admin data
+    const session = c.get('session')
+    
+    // Get fresh admin data from database
     const admin = await db.admin.findUnique({
       where: { 
-        id: decoded.adminId,
+        id: session.adminId,
         isActive: true,
       },
     })
@@ -127,25 +126,29 @@ adminAuth.get('/me', async (c) => {
         permissions: admin.permissions,
         lastLogin: admin.lastLogin,
         loginCount: admin.loginCount,
+        sessionId: session.sessionId,
+        lastActivity: new Date(session.lastActivity),
       },
     })
   } catch (error) {
-    console.error('Admin me error:', error)
-    return c.json({ error: 'Invalid token' }, 401)
+    return c.json({ error: 'Failed to get admin info' }, 500)
   }
 })
 
-// Admin logout (optional - mainly for logging)
-adminAuth.post('/logout', async (c) => {
+// Admin logout
+adminAuth.post('/logout', sessionMiddleware('admin'), async (c) => {
   try {
-    const authHeader = c.req.header('Authorization')
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7)
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'admin-secret') as any
+    const session = c.get('session')
+    const sessionId = c.get('sessionId')
+    
+    if (session && sessionId) {
+      // Track logout activity
+      await trackSessionActivity(sessionId, {
+        action: 'admin_logout'
+      }, 'admin')
       
-      if (decoded.type === 'admin') {
-        // Could log logout activity here
-      }
+      // Destroy session
+      await destroySession(sessionId, 'admin')
     }
 
     return c.json({
@@ -153,7 +156,7 @@ adminAuth.post('/logout', async (c) => {
       message: 'Admin logout successful',
     })
   } catch (error) {
-    // Even if token is invalid, consider logout successful
+    // Even if session cleanup fails, consider logout successful
     return c.json({
       success: true,
       message: 'Admin logout successful',

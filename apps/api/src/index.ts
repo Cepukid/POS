@@ -20,13 +20,17 @@ import adminPlans from './routes/admin-plans'
 import adminAnalytics from './routes/admin-analytics'
 import adminManagement from './routes/admin-management'
 import adminSystem from './routes/admin-system'
+import healthRoutes from './routes/health'
 import { initializeBuckets } from './lib/storage'
+import { initializeRedis, closeRedisConnections } from './lib/redis'
+import { generalRateLimit } from './middleware/rate-limiter'
 
 const app = new Hono()
 
 // Middleware
 app.use('*', logger())
 app.use('*', prettyJSON())
+app.use('*', generalRateLimit)
 // CORS configuration from environment variables
 const allowedOrigins = process.env.CORS_ORIGINS 
   ? process.env.CORS_ORIGINS.split(',').map(origin => origin.trim())
@@ -37,14 +41,8 @@ app.use('*', cors({
   credentials: true,
 }))
 
-// Health check
-app.get('/health', (c) => {
-  return c.json({ 
-    status: 'ok', 
-    timestamp: new Date().toISOString(),
-    service: 'pos-sip-api'
-  })
-})
+// Health check routes
+app.route('/health', healthRoutes)
 
 // Business API Routes
 app.route('/api/auth', authRoutes)
@@ -82,12 +80,46 @@ app.onError((err, c) => {
 
 const port = parseInt(process.env.PORT || '3001')
 
-// Initialize MinIO buckets on startup
-initializeBuckets()
+// Initialize services on startup
+async function initializeServices() {
+  try {
+    console.log('🔄 Initializing services...')
+    
+    // Initialize Redis first
+    const redisInitialized = await initializeRedis()
+    if (!redisInitialized) {
+      console.warn('⚠️  Redis initialization failed - continuing without Redis')
+    }
+    
+    // Initialize MinIO buckets
+    await initializeBuckets()
+    
+    console.log('✅ All services initialized successfully')
+  } catch (error) {
+    console.error('❌ Service initialization failed:', error)
+    process.exit(1)
+  }
+}
 
-console.log(`🚀 POS SIP API running on port ${port}`)
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  console.log('🔄 Shutting down gracefully...')
+  await closeRedisConnections()
+  process.exit(0)
+})
 
-serve({
-  fetch: app.fetch,
-  port
+process.on('SIGTERM', async () => {
+  console.log('🔄 Shutting down gracefully...')
+  await closeRedisConnections()
+  process.exit(0)
+})
+
+// Start server
+initializeServices().then(() => {
+  console.log(`🚀 POS SIP API running on port ${port}`)
+  
+  serve({
+    fetch: app.fetch,
+    port
+  })
 })

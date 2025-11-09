@@ -16,6 +16,9 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
 
   minio:
     image: minio/minio:latest
@@ -53,4 +56,5 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
   minio_data:

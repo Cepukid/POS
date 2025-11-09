@@ -3,11 +3,13 @@ import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { db } from '../lib/db'
 import { requireAdminAuth } from '../middleware/admin-auth'
+import { CacheService } from '../lib/cache'
+import { adminRateLimit } from '../middleware/rate-limiter'
 
 const adminAnalytics = new Hono()
 
-// Apply admin authentication middleware to all routes
-adminAnalytics.use('/*', requireAdminAuth)
+// Apply admin authentication and rate limiting middleware to all routes
+adminAnalytics.use('/*', requireAdminAuth, adminRateLimit)
 
 // Get platform overview analytics
 adminAnalytics.get('/overview', zValidator('query', z.object({
@@ -15,6 +17,16 @@ adminAnalytics.get('/overview', zValidator('query', z.object({
 })), async (c) => {
   try {
     const { timeRange } = c.req.valid('query')
+    
+    // Try to get from cache first
+    const cachedData = await CacheService.getDashboardAnalytics(undefined, true)
+    if (cachedData && cachedData.timeRange === timeRange) {
+      return c.json({
+        success: true,
+        data: cachedData,
+        fromCache: true,
+      })
+    }
     
     // Calculate date range
     const now = new Date()
