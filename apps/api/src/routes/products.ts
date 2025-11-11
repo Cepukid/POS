@@ -1,4 +1,6 @@
 import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
 import { requireAuth } from '../middleware/auth'
 import { db } from '../lib/db'
 import { subscriptionMiddleware, requireActiveSubscription, checkPlanLimit, PlanFeature, requireFeature } from '../middleware/subscription'
@@ -110,11 +112,25 @@ products.get('/detail/:id', requireAuth, async (c) => {
   }
 })
 
+// Schema for creating product
+const createProductSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  sku: z.string().optional(),
+  price: z.number().min(0),
+  cost: z.number().min(0).optional(),
+  stock: z.number().min(0).default(0),
+  minStock: z.number().min(0).default(0),
+  trackStock: z.boolean().default(false),
+  categoryId: z.string().optional(),
+  tenantId: z.string(),
+  image: z.string().optional(),
+})
+
 // Create new product
-products.post('/', requireAuth, async (c) => {
+products.post('/', zValidator('json', createProductSchema), requireAuth, async (c) => {
   try {
-    const body = await c.req.json()
-    const { name, description, sku, price, cost, stock, minStock, categoryId, tenantId, image } = body
+    const { name, description, sku, price, cost, stock, minStock, trackStock, categoryId, tenantId, image } = c.req.valid('json')
 
     // Check if SKU already exists for this tenant
     if (sku) {
@@ -147,10 +163,11 @@ products.post('/', requireAuth, async (c) => {
         name,
         description: description || null,
         sku: sku || null,
-        price: parseFloat(price?.toString() || '0') || 0,
-        cost: cost ? parseFloat(cost.toString()) : null,
-        stock: stock !== undefined ? parseInt(stock) : 0,
-        minStock: minStock !== undefined ? parseInt(minStock) : 5,
+        price: typeof price === 'number' ? price : parseFloat(price?.toString() || '0') || 0,
+        cost: cost ? (typeof cost === 'number' ? cost : parseFloat(cost.toString())) : null,
+        stock: stock !== undefined ? (typeof stock === 'number' ? stock : parseInt(stock)) : 0,
+        minStock: minStock !== undefined ? (typeof minStock === 'number' ? minStock : parseInt(minStock)) : 5,
+        trackStock: trackStock !== undefined ? trackStock : false,
         categoryId: categoryId || null,
         tenantId,
         image: image || null,
@@ -177,12 +194,25 @@ products.post('/', requireAuth, async (c) => {
   }
 })
 
+// Schema for updating product
+const updateProductSchema = z.object({
+  name: z.string().min(1).optional(),
+  description: z.string().optional(),
+  sku: z.string().optional(),
+  price: z.number().min(0).optional(),
+  cost: z.number().min(0).optional(),
+  stock: z.number().min(0).optional(),
+  minStock: z.number().min(0).optional(),
+  trackStock: z.boolean().optional(),
+  categoryId: z.string().optional(),
+  image: z.string().nullable().optional(),
+})
+
 // Update product
-products.put('/:id', requireAuth, async (c) => {
+products.put('/:id', zValidator('json', updateProductSchema), requireAuth, async (c) => {
   try {
     const id = c.req.param('id')
-    const body = await c.req.json()
-    const { name, description, sku, price, cost, stock, minStock, categoryId, image } = body
+    const { name, description, sku, price, cost, stock, minStock, trackStock, categoryId, image } = c.req.valid('json')
 
     // Check if product exists
     const existingProduct = await db.product.findUnique({
@@ -229,11 +259,12 @@ products.put('/:id', requireAuth, async (c) => {
         name: name || existingProduct.name,
         description: description !== undefined ? description || null : existingProduct.description,
         sku: sku !== undefined ? sku || null : existingProduct.sku,
-        price: price !== undefined ? parseFloat(price.toString()) : existingProduct.price,
-        cost: cost !== undefined ? (cost ? parseFloat(cost.toString()) : null) : existingProduct.cost,
+        price: price !== undefined ? (typeof price === 'number' ? price : parseFloat(price.toString())) : existingProduct.price,
+        cost: cost !== undefined ? (cost ? (typeof cost === 'number' ? cost : parseFloat(cost.toString())) : null) : existingProduct.cost,
         // Don't update stock/minStock from product edit - these should only be updated via stock management
         stock: existingProduct.stock,
         minStock: existingProduct.minStock,
+        trackStock: trackStock !== undefined ? trackStock : existingProduct.trackStock,
         categoryId: categoryId !== undefined ? categoryId || null : existingProduct.categoryId,
         image: image !== undefined ? image || null : existingProduct.image,
       },

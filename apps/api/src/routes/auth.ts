@@ -26,7 +26,7 @@ const loginSchema = z.object({
 // POS login schema
 const posLoginSchema = z.object({
   tenantSlug: z.string(),
-  pin: z.string().length(4),
+  pin: z.string().min(4).max(6),
   deviceId: z.string().optional(),
 })
 

@@ -61,7 +61,7 @@ files.post('/upload/:bucketType', requireAuth, async (c) => {
       success: true,
       data: {
         fileId: result.fileId,
-        url: result.maskedUrl,
+        url: result.relativePath,
         originalName: file.name,
         size: file.size,
         type: file.type,

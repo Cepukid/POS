@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Package, Plus, Edit, Trash2, AlertCircle, FolderOpen, Upload, X } from 'lucide-react'
+import { buildImageUrl } from '@/lib/image-utils'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -292,7 +293,7 @@ export default function CategoriesPage() {
         <div className="flex items-center space-x-3">
           {category.icon ? (
             <img 
-              src={category.icon.startsWith('http') ? category.icon : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}${category.icon.replace('/api', '')}`} 
+              src={buildImageUrl(category.icon) || ''} 
               alt={category.name} 
               className="h-8 w-8 object-cover rounded" 
             />
@@ -556,7 +557,7 @@ export default function CategoriesPage() {
                       {iconPreview ? (
                         <div className="flex items-center space-x-3">
                           <img 
-                            src={iconPreview.startsWith('http') || iconPreview.startsWith('data:') ? iconPreview : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}${iconPreview.replace('/api', '')}`} 
+                            src={iconPreview.startsWith('data:') ? iconPreview : (buildImageUrl(iconPreview) || '')} 
                             alt="Icon preview" 
                             className="h-12 w-12 object-cover rounded" 
                           />

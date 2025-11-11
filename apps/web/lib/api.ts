@@ -289,4 +289,39 @@ export const ordersAPI = {
   },
 }
 
+// Shifts API
+export const shiftsAPI = {
+  getByTenant: (tenantId: string, params?: {
+    page?: number
+    limit?: number
+    status?: string
+    staffId?: string
+    startDate?: string
+    endDate?: string
+  }) => {
+    const searchParams = new URLSearchParams()
+    if (params?.page) searchParams.append('page', params.page.toString())
+    if (params?.limit) searchParams.append('limit', params.limit.toString())
+    if (params?.status) searchParams.append('status', params.status)
+    if (params?.staffId) searchParams.append('staffId', params.staffId)
+    if (params?.startDate) searchParams.append('startDate', params.startDate)
+    if (params?.endDate) searchParams.append('endDate', params.endDate)
+    
+    const query = searchParams.toString()
+    return api.get(`/shifts/${tenantId}${query ? `?${query}` : ''}`)
+  },
+  
+  getActiveShifts: (tenantId: string) => api.get(`/shifts/${tenantId}/active`),
+  
+  getById: (id: string) => api.get(`/shifts/detail/${id}`),
+  
+  closeShift: (id: string, data?: { notes?: string }) => 
+    api.patch(`/shifts/${id}/close`, data || {}),
+  
+  getSummary: (tenantId: string, period?: string) => {
+    const query = period ? `?period=${period}` : ''
+    return api.get(`/shifts/${tenantId}/summary${query}`)
+  },
+}
+
 export default api

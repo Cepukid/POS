@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { Receipt, Search, Filter, Eye, RotateCcw, Calendar, DollarSign, ShoppingBag, TrendingUp, User, AlertTriangle } from 'lucide-react'
+import { buildImageUrl } from '@/lib/image-utils'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -526,7 +527,7 @@ export default function TransactionsPage() {
                             <div className="flex items-center space-x-3">
                               {item.product.image ? (
                                 <img 
-                                  src={item.product.image.startsWith('http') ? item.product.image : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}${item.product.image.replace('/api', '')}`}
+                                  src={buildImageUrl(item.product.image) || ''}
                                   alt={item.productName}
                                   className="w-8 h-8 object-cover rounded"
                                 />

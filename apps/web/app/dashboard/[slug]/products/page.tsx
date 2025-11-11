@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { Package, Plus, Edit, Trash2, AlertCircle, Search, Upload, X, Eye, ShoppingCart, RefreshCw, QrCode, TrendingUp, TrendingDown } from 'lucide-react'
+import { buildImageUrl } from '@/lib/image-utils'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
 import {
   Dialog,
   DialogContent,
@@ -43,6 +45,7 @@ const productSchema = z.object({
   sku: z.string().optional(),
   price: z.union([z.number(), z.string()]).pipe(z.coerce.number().min(0, 'Harga tidak boleh negatif')),
   cost: z.union([z.number(), z.string()]).pipe(z.coerce.number().min(0, 'Harga beli tidak boleh negatif')).optional(),
+  trackStock: z.boolean().default(false),
   categoryId: z.string().optional(),
 })
 
@@ -57,6 +60,7 @@ interface Product {
   cost?: number
   stock: number
   minStock: number
+  trackStock: boolean
   categoryId?: string
   image?: string
   isActive: boolean
@@ -131,6 +135,7 @@ export default function ProductsPage() {
       sku: '',
       price: 0,
       cost: 0,
+      trackStock: false,
       categoryId: '__none__',
     },
   })
@@ -287,6 +292,7 @@ export default function ProductsPage() {
       sku: product.sku || '',
       price: product.price,
       cost: product.cost || 0,
+      trackStock: product.trackStock || false,
       categoryId: product.categoryId || '__none__',
     })
     setImagePreview(product.image || null)
@@ -313,6 +319,7 @@ export default function ProductsPage() {
       sku: '',
       price: 0,
       cost: 0,
+      trackStock: false,
       categoryId: '__none__',
     })
     setShowProductModal(false)
@@ -448,6 +455,7 @@ export default function ProductsPage() {
                     sku: '',
                     price: 0,
                     cost: 0,
+                    trackStock: false,
                     categoryId: '__none__',
                   })
                   setImageFile(null)
@@ -521,8 +529,9 @@ export default function ProductsPage() {
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Stok Tersedia</p>
                     <p className="text-2xl font-bold text-gray-900">
-                      {productData.products.reduce((sum, p) => sum + p.stock, 0)}
+                      {productData.products.filter(p => p.trackStock).reduce((sum, p) => sum + p.stock, 0)}
                     </p>
+                    <p className="text-xs text-gray-500">Tracked products only</p>
                   </div>
                 </div>
               </CardContent>
@@ -537,8 +546,9 @@ export default function ProductsPage() {
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Stok Menipis</p>
                     <p className="text-2xl font-bold text-gray-900">
-                      {productData.products.filter(p => p.stock <= p.minStock).length}
+                      {productData.products.filter(p => p.trackStock && p.stock <= p.minStock).length}
                     </p>
+                    <p className="text-xs text-gray-500">Tracked products only</p>
                   </div>
                 </div>
               </CardContent>
@@ -719,7 +729,7 @@ export default function ProductsPage() {
                       {imagePreview ? (
                         <div className="flex items-center space-x-3">
                           <img 
-                            src={imagePreview.startsWith('http') || imagePreview.startsWith('data:') ? imagePreview : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}${imagePreview.replace('/api', '')}`} 
+                            src={imagePreview.startsWith('data:') ? imagePreview : (buildImageUrl(imagePreview) || '')} 
                             alt="Product preview" 
                             className="h-16 w-16 object-cover rounded" 
                           />
@@ -792,6 +802,44 @@ export default function ProductsPage() {
                   />
                 </div>
 
+                {/* Stock Tracking Toggle */}
+                <div className="space-y-4 border-t pt-4">
+                  <FormField
+                    control={form.control}
+                    name="trackStock"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">
+                            Track Stock Level
+                          </FormLabel>
+                          <div className="text-sm text-muted-foreground">
+                            Enable stock monitoring and automatic deductions when sold. Disable for digital services or unlimited items.
+                          </div>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            disabled={isSubmitting}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {form.watch('trackStock') && (
+                    <div className="text-sm text-blue-600 bg-blue-50 p-3 rounded-lg">
+                      <strong>Stock tracking enabled:</strong> This product's stock will be monitored and automatically reduced when sold through POS.
+                    </div>
+                  )}
+                  
+                  {!form.watch('trackStock') && (
+                    <div className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
+                      <strong>Stock tracking disabled:</strong> This product can be sold without stock limitations (ideal for services or digital products).
+                    </div>
+                  )}
+                </div>
 
                 <DialogFooter>
                   <Button
@@ -938,7 +986,7 @@ export default function ProductsPage() {
                     <div className="aspect-square bg-gray-100 relative">
                       {product.image ? (
                         <img 
-                          src={product.image.startsWith('http') ? product.image : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}${product.image.replace('/api', '')}`} 
+                          src={buildImageUrl(product.image) || ''} 
                           alt={product.name}
                           className="w-full h-full object-cover"
                         />
@@ -947,7 +995,7 @@ export default function ProductsPage() {
                           <Package className="h-12 w-12 text-gray-400" />
                         </div>
                       )}
-                      {product.stock <= product.minStock && (
+                      {product.trackStock && product.stock <= product.minStock && (
                         <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
                           Stok Rendah
                         </div>
@@ -977,12 +1025,14 @@ export default function ProductsPage() {
                           <span className="text-sm text-gray-600">Harga:</span>
                           <span className="font-semibold text-green-600">{formatCurrency(product.price)}</span>
                         </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-sm text-gray-600">Stok:</span>
-                          <span className={`font-semibold ${product.stock <= product.minStock ? 'text-red-600' : 'text-gray-900'}`}>
-                            {product.stock}
-                          </span>
-                        </div>
+                        {product.trackStock && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-600">Stok:</span>
+                            <span className={`font-semibold ${product.stock <= product.minStock ? 'text-red-600' : 'text-gray-900'}`}>
+                              {product.stock}
+                            </span>
+                          </div>
+                        )}
                       </div>
                       
                       {/* Barcode */}
@@ -1004,14 +1054,16 @@ export default function ProductsPage() {
                           <Edit className="h-4 w-4 mr-1" />
                           Edit
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openStockModal(product)}
-                          title="Sesuaikan Stok"
-                        >
-                          <TrendingUp className="h-4 w-4" />
-                        </Button>
+                        {product.trackStock && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openStockModal(product)}
+                            title="Sesuaikan Stok"
+                          >
+                            <TrendingUp className="h-4 w-4" />
+                          </Button>
+                        )}
                         <Button
                           variant="outline"
                           size="sm"

@@ -37,6 +37,7 @@ import { Separator } from '@/components/ui/separator'
 import DashboardLayout from '@/components/layout/dashboard-layout'
 
 import { tenantsAPI, filesAPI } from '@/lib/api'
+import { buildImageUrl } from '@/lib/image-utils'
 
 interface Tenant {
   id: string
@@ -172,10 +173,7 @@ export default function SettingsPage() {
           
           // Set logo preview
           if (tenantData.settings?.logo) {
-            // Check if it's already a full URL or needs API base
-            const logoUrl = tenantData.settings.logo.startsWith('http') 
-              ? tenantData.settings.logo 
-              : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${tenantData.settings.logo.replace('/api', '/api')}`
+            const logoUrl = buildImageUrl(tenantData.settings.logo)
             setLogoPreview(logoUrl)
           }
         } else {

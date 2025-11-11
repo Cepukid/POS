@@ -13,6 +13,10 @@ import categoriesRoutes from './routes/categories'
 import productsRoutes from './routes/products'
 import stockRoutes from './routes/stock'
 import ordersRoutes from './routes/orders'
+import shiftsRoutes from './routes/shifts'
+import posRoutes from './routes/pos'
+import posSyncRoutes from './routes/pos-sync'
+import posAuthRoutes from './routes/pos-auth'
 import adminAuthRoutes from './routes/admin-auth'
 import adminUsersRoutes from './routes/admin-users'
 import adminTenants from './routes/admin-tenants'
@@ -55,7 +59,13 @@ app.route('/api/categories', categoriesRoutes)
 app.route('/api/products', productsRoutes)
 app.route('/api/stock', stockRoutes)
 app.route('/api/orders', ordersRoutes)
+app.route('/api/shifts', shiftsRoutes)
 app.route('/api/subscription', subscriptionRoutes)
+
+// POS API Routes (Mobile App)
+app.route('/api/pos', posRoutes)
+app.route('/api/pos-sync', posSyncRoutes)
+app.route('/api/pos-auth', posAuthRoutes)
 
 // Admin API Routes
 app.route('/api/admin/auth', adminAuthRoutes)

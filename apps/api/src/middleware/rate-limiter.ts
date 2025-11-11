@@ -24,6 +24,12 @@ export const rateLimitMiddleware = (options: RateLimitOptions) => {
   } = options
 
   return async (c: Context, next: Next) => {
+    // Skip rate limiting in development mode
+    if (process.env.NODE_ENV !== 'production') {
+      await next()
+      return
+    }
+    
     const key = keyGenerator(c)
     
     try {

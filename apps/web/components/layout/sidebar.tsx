@@ -20,7 +20,8 @@ import {
   TrendingUp,
   PieChart,
   Menu,
-  X
+  X,
+  Clock
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -42,6 +43,7 @@ const tenantNavigation = [
   { name: 'Dashboard', href: '', icon: Home },
   { name: 'Transaksi', href: '/transactions', icon: BarChart3 },
   { name: 'Laporan', href: '/reports', icon: PieChart },
+  { name: 'Shift', href: '/shifts', icon: Clock },
   { name: 'Kategori', href: '/categories', icon: FolderOpen },
   { name: 'Produk', href: '/products', icon: Package },
   { name: 'Kelola Stok', href: '/stock', icon: TrendingUp },

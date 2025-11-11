@@ -188,6 +188,7 @@ model Product {
   cost           Decimal?        @default(0) @db.Decimal(12, 2)
   stock          Int             @default(0)
   minStock       Int             @default(0)
+  trackStock     Boolean         @default(false)
   categoryId     String?
   tenantId       String
   image          String?

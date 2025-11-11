@@ -38,5 +38,15 @@ export function formatDateTime(date: string | Date): string {
   }).format(dateObj)
 }
 
+export function formatTime(date: string | Date): string {
+  const dateObj = typeof date === 'string' ? new Date(date) : date
+  
+  return new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(dateObj)
+}
+
 // Alias for formatRupiah
 export const formatCurrency = formatRupiah

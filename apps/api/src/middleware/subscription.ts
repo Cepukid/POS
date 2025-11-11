@@ -112,15 +112,15 @@ export const requireActiveSubscription = (allowTrial: boolean = true) => {
       allowedStatuses.push(SubscriptionStatus.TRIAL)
     }
 
-    if (!allowedStatuses.includes(subscription.status)) {
-      return c.json({ 
-        error: 'Active subscription required',
-        subscriptionStatus: subscription.status,
-        planName: subscription.planName,
-        daysUntilExpiry: subscription.daysUntilExpiry,
-        upgradeRequired: true
-      }, 402) // Payment Required
-    }
+    // if (!allowedStatuses.includes(subscription.status)) {
+    //   return c.json({ 
+    //     error: 'Active subscription required',
+    //     subscriptionStatus: subscription.status,
+    //     planName: subscription.planName,
+    //     daysUntilExpiry: subscription.daysUntilExpiry,
+    //     upgradeRequired: true
+    //   }, 402) // Payment Required
+    // }
 
     await next()
   }

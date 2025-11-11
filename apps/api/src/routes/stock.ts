@@ -126,6 +126,13 @@ stock.post('/adjust', requireAuth, async (c) => {
       return c.json({ error: 'Produk tidak ditemukan' }, 404)
     }
 
+    // Check if stock tracking is enabled for this product
+    if (!product.trackStock) {
+      return c.json({ 
+        error: 'Stock tracking is disabled for this product. Enable stock tracking in product settings to adjust stock.' 
+      }, 400)
+    }
+
     // Calculate new stock
     let newStock: number
     let movementType: string
@@ -228,6 +235,11 @@ stock.post('/bulk-adjust', requireAuth, async (c) => {
           throw new Error(`Produk dengan ID ${productId} tidak ditemukan`)
         }
 
+        // Skip non-tracked products
+        if (!product.trackStock) {
+          continue
+        }
+
         // Calculate new stock
         let newStock: number
         let movementType: string
@@ -303,6 +315,7 @@ stock.get('/low-stock/:tenantId', requireAuth, async (c) => {
       where: {
         tenantId,
         isActive: true,
+        trackStock: true, // Only include products with stock tracking enabled
         OR: [
           { stock: { lte: db.product.fields.minStock } },
           { stock: 0 },

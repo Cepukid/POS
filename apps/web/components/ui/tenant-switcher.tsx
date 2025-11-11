@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { tenantsAPI } from '@/lib/api'
+import { buildImageUrl } from '@/lib/image-utils'
 
 interface Tenant {
   id: string
@@ -51,18 +52,7 @@ export default function TenantSwitcher({ currentTenant, className }: TenantSwitc
   // Helper function to get logo URL
   const getTenantLogoUrl = (tenant: Tenant) => {
     const logo = tenant.settings?.logo || tenant.logo
-    
-    if (!logo) return null
-    
-    // If it's already a full URL, return as is
-    if (logo.startsWith('http')) return logo
-    
-    // If it starts with /api, construct full URL
-    if (logo.startsWith('/api')) {
-      return `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}${logo}`
-    }
-    
-    return logo
+    return buildImageUrl(logo)
   }
 
   useEffect(() => {

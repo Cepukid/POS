@@ -46,13 +46,13 @@ export async function initializeBuckets() {
   }
 }
 
-// File upload function with masked URLs
+// File upload function with relative paths
 export async function uploadFile(
   file: Buffer | string,
   bucketType: keyof typeof BUCKETS,
   originalFileName: string,
   metadata: Record<string, string> = {}
-): Promise<{ fileId: string; maskedUrl: string }> {
+): Promise<{ fileId: string; relativePath: string }> {
   try {
     const bucketName = BUCKETS[bucketType]
     const fileExtension = originalFileName.split('.').pop()
@@ -66,10 +66,8 @@ export async function uploadFile(
       ...metadata,
     })
     
-    // Return masked URL that goes through our API
-    const baseUrl = process.env.API_URL || 'http://localhost:3001'
-    
-    // Convert bucket type back to frontend format for masked URL
+    // Return relative path instead of full URL
+    // Convert bucket type back to frontend format for path
     const bucketMapping: Record<keyof typeof BUCKETS, string> = {
       'PRODUCT_IMAGES': 'product_images',
       'CATEGORY_ICONS': 'category_icons', 
@@ -78,11 +76,11 @@ export async function uploadFile(
     }
     
     const frontendBucketType = bucketMapping[bucketType]
-    const maskedUrl = `${baseUrl}/api/files/${frontendBucketType}/${fileId}`
+    const relativePath = `/api/files/${frontendBucketType}/${fileId}`
     
     return {
       fileId,
-      maskedUrl,
+      relativePath,
     }
   } catch (error) {
     console.error('Upload failed:', error)

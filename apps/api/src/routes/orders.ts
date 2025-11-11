@@ -99,29 +99,41 @@ orders.get('/:tenantId', requireAuth, async (c) => {
       },
     })
 
-    const todayStart = new Date()
-    todayStart.setHours(0, 0, 0, 0)
-    const todayEnd = new Date()
-    todayEnd.setHours(23, 59, 59, 999)
+    // Calculate filtered period stats (if date filters applied, use them; otherwise use today)
+    let periodStart: Date, periodEnd: Date
+    
+    if (startDate && endDate) {
+      // Use the filtered date range
+      periodStart = new Date(startDate)
+      periodStart.setHours(0, 0, 0, 0)
+      periodEnd = new Date(endDate)
+      periodEnd.setHours(23, 59, 59, 999)
+    } else {
+      // Default to today
+      periodStart = new Date()
+      periodStart.setHours(0, 0, 0, 0)
+      periodEnd = new Date()
+      periodEnd.setHours(23, 59, 59, 999)
+    }
 
-    const todayOrders = await db.order.count({
+    const periodOrders = await db.order.count({
       where: {
         tenantId,
         status: 'COMPLETED',
         createdAt: {
-          gte: todayStart,
-          lte: todayEnd,
+          gte: periodStart,
+          lte: periodEnd,
         },
       },
     })
 
-    const todayRevenue = await db.order.aggregate({
+    const periodRevenue = await db.order.aggregate({
       where: {
         tenantId,
         status: 'COMPLETED',
         createdAt: {
-          gte: todayStart,
-          lte: todayEnd,
+          gte: periodStart,
+          lte: periodEnd,
         },
       },
       _sum: {
@@ -142,8 +154,8 @@ orders.get('/:tenantId', requireAuth, async (c) => {
         summary: {
           totalRevenue: totalRevenue._sum.total || 0,
           totalOrders: totalCount,
-          todayOrders,
-          todayRevenue: todayRevenue._sum.total || 0,
+          todayOrders: periodOrders,
+          todayRevenue: periodRevenue._sum.total || 0,
         },
       },
     })
